@@ -1760,6 +1760,15 @@ _REAL_INSTALLED_GUI_APPS = sorted({
     os.path.normcase(form) for app in packaged_gui_app_paths() if os.path.lexists(app)
     for form in (os.path.abspath(app), os.path.realpath(app))})
 
+# Warm the CLI-launcher cache before any guard exists: every Popen is classified through
+# cli_launcher_names(), which reads the payload manifest beside the repo tree — inside a
+# checkout that lives in the real hermes home (~/.hermes/hermes-agent) that probe is
+# guarded, and the refusal is never cached (functools.cache stores only returns), so every
+# spawning test would trip the home-I/O guard below. One unguarded read settles the name.
+from pm.environments import cli_launcher_names
+
+cli_launcher_names()
+
 
 @pytest.fixture(autouse=True)
 def _forbid_real_user_path_writes(monkeypatch):
