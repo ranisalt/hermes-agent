@@ -61,7 +61,16 @@ def _has_configured_mcp_servers() -> bool:
             return True
         from hermes_cli.agent_plugins import has_enabled_agent_plugin_mcp
 
-        return has_enabled_agent_plugin_mcp(raw_config)
+        if has_enabled_agent_plugin_mcp(raw_config):
+            return True
+        try:
+            from tools.mcp.project_config import load_project_mcp_servers
+
+            if load_project_mcp_servers():
+                return True
+        except Exception:
+            return True  # conservative: a failing project probe must not skip discovery
+        return False
     except Exception:
         return True  # conservative: still try discovery in the background; startup can't block
 

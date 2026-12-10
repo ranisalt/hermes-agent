@@ -535,6 +535,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # with N servers spawns N process trees in the same instant (RAM/CPU spike, 429 fan-out on
         # multi-profile fleets). 0 = unlimited.
         "discovery_concurrency": 4,
+        # Project-local MCP servers: <root>/.hermes/mcp.json, then <root>/.agents/mcp.json, at the
+        # cwd's project root load when that root is trusted (skills.trusted_project_dirs — the same
+        # gate as project-local skills) and win a name clash over config.yaml. false = native and
+        # plugin entries only.
+        "project_discovery": True,
     },
     # Tool-output truncation. max_bytes: terminal_tool output cap in chars (head+tail kept; 50_000 ≈
     # 12-15K tokens). max_lines: max `limit` one read_file call may request before clamping.

@@ -609,6 +609,14 @@ def server_configs_with_sources(
                 plugins[name] = owners.get(name)
     except Exception:
         logger.debug("Failed to load portable MCP servers for listing", exc_info=True)
+    try:
+        from tools.mcp.project_config import load_project_mcp_servers
+
+        for name, cfg in load_project_mcp_servers().items():
+            servers[name] = cfg  # project-local wins on a name collision (mirrors _load_mcp_config)
+            plugins[name] = None
+    except Exception:
+        logger.debug("Failed to include project-local MCP servers for listing", exc_info=True)
     return servers, plugins
 
 

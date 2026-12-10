@@ -210,6 +210,40 @@ integration: GitHub's hosted MCP requires each client to bring its own OAuth
 app (generic dynamic client registration is rejected). On Desktop, GitHub
 mentions offer the `github-auth` skill when `gh` isn't signed in yet.
 
+## Project-local MCP servers
+
+A repo can declare the MCP servers it needs — the same way project-local
+skills work — instead of polluting `~/.hermes/config.yaml`:
+
+- `.hermes/mcp.json`, then `.agents/mcp.json`, at the project root. Same entry
+  shape as `mcp_servers` in config.yaml (`url` or `command` + `args`); both
+  `mcpServers` and `mcp_servers` keys are accepted. When both files exist,
+  `.hermes` wins a same-name clash with `.agents`.
+- The project root is the nearest `.git` ancestor of the session's working
+  directory, and it loads only when that root is trusted — the same
+  `skills.trusted_project_dirs` list project-local skills use. Trust it once
+  with `hermes skills trust` in the repo; an untrusted clone loads nothing.
+- A stdio entry without `cwd` runs in the project root, so project-relative
+  commands (`bun run drizzle-kit mcp`) resolve the project's own tooling.
+- A project entry wins a name clash over config.yaml and plugin servers — the
+  session's project is the more specific declaration. You don't have to remove
+  a disabled global entry for the local one to work.
+- `mcp.project_discovery: false` in config.yaml opts out entirely.
+
+```json
+{
+  "mcpServers": {
+    "drizzle-kit": { "command": "bun", "args": ["run", "drizzle-kit", "mcp"] },
+    "svelte": { "url": "https://mcp.svelte.dev/mcp" }
+  }
+}
+```
+
+The root resolves from the working directory at the moment MCP discovery runs:
+a CLI session started in the repo sees it at boot; a long-lived gateway
+resolves boot discovery against its own launch directory, and per-turn
+reconciliation picks the session's project up where the turn runs inside it.
+
 ## Two kinds of MCP servers
 
 ### Stdio servers

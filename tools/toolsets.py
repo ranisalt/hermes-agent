@@ -822,6 +822,16 @@ def enabled_mcp_server_names(config: dict) -> set[str]:
         names |= portable - set(mcp_servers)  # native config wins on a name collision (mirrors _load_mcp_config)
     except Exception:
         logger.debug("Failed to include portable MCP servers", exc_info=True)
+    try:
+        from tools.mcp.project_config import load_project_mcp_servers
+        project = load_project_mcp_servers()
+        if project:
+            # Project-local wins on a name collision (the inverse of the portable rule, mirroring
+            # _load_mcp_config): subtract every project name, then re-add the enabled ones.
+            names -= set(project)
+            names |= {n for n, cfg in project.items() if mcp_server_enabled(cfg)}
+    except Exception:
+        logger.debug("Failed to include project-local MCP servers", exc_info=True)
     return names
 
 

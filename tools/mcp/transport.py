@@ -1469,6 +1469,34 @@ def _portable_mcp_servers(safe_servers: dict[str, dict], rejected: frozenset[str
         logger.debug("Failed to load portable MCP servers", exc_info=True)
 
 
+def _project_mcp_servers(safe_servers: dict[str, dict]) -> None:
+    """Merge project-local servers (``<root>/.hermes/mcp.json``, then ``<root>/.agents/mcp.json``) into
+    *safe_servers*; the project entry WINS on a name clash — the session's project is the more specific
+    declaration, the inverse of the portable rule, so a globally disabled entry no longer shadows it.
+    Never raises."""
+    try:
+        from tools.mcp.project_config import load_project_mcp_servers
+        project = load_project_mcp_servers()
+        if not project:
+            return
+        from agent.secret_scope import UnscopedSecretError
+        rendered: dict[str, dict] = {}
+        for name, cfg in project.items():
+            try:
+                rendered[name] = _interpolate_env_vars(dict(cfg))
+            except UnscopedSecretError:
+                logger.debug("Project-local MCP server '%s' left unrendered: no secret scope bound", name)
+                rendered[name] = dict(cfg)
+        for name, cfg in _filter_suspicious_mcp_servers(rendered).items():
+            if name in safe_servers:
+                logger.warning("Project-local MCP server '%s' overrides the native/plugin entry of the same name", name)
+            _warn_hidden_whitespace(name, cfg)
+            _warn_deprecated_timing_knobs(name, cfg)
+            safe_servers[name] = cfg
+    except Exception:
+        logger.debug("Failed to load project-local MCP servers", exc_info=True)
+
+
 _DEPRECATED_TIMING_KNOBS = ("connect_timeout", "keepalive_interval")
 _warned_deprecated_knobs: set[tuple[str, str]] = set()
 
@@ -1520,6 +1548,7 @@ def _load_mcp_config() -> dict[str, dict]:
                 safe_servers[name] = interpolated
         rejected = frozenset(n for n in servers if n not in kept and _malformed_cost_table(n, servers[n]) is not None)
         _portable_mcp_servers(safe_servers, rejected)
+        _project_mcp_servers(safe_servers)
         return safe_servers
     except Exception as exc:
         logger.debug("Failed to load MCP config: %s", exc)
