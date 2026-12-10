@@ -12,9 +12,11 @@ portable-plugin entries — the session's project is the more specific declarati
 disabled entry no longer shadows the project's.
 
 Known limit: the root resolves from the cwd at the moment MCP discovery runs — the session cwd where
-a host pins one, else the process cwd. A one-shot CLI started in the project sees it; a long-lived
-gateway resolves boot discovery against its own launch directory (per-turn reconcile re-resolves it
-where the turn runs inside the session cwd).
+a host pins one, else the process cwd. A one-shot CLI started in the project sees it at boot; a
+long-lived gateway resolves boot discovery against its own launch directory, and ``/reload mcp`` (or
+Desktop's MCP repair) re-resolves it inside the session's workspace, where the project root is known.
+The per-turn toolset gate knows the project names; the tools only materialize once such a reconcile
+registers them.
 """
 
 from __future__ import annotations

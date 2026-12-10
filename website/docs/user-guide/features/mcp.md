@@ -240,9 +240,10 @@ skills work — instead of polluting `~/.hermes/config.yaml`:
 ```
 
 The root resolves from the working directory at the moment MCP discovery runs:
-a CLI session started in the repo sees it at boot; a long-lived gateway
-resolves boot discovery against its own launch directory, and per-turn
-reconciliation picks the session's project up where the turn runs inside it.
+a CLI session started in the repo sees it at boot; a long-lived gateway resolves
+boot discovery against its own launch directory, so its sessions pick the
+project up on ``/reload mcp`` (or Desktop's MCP repair), which runs the
+reconcile inside the session's workspace where the project root is known.
 
 ## Two kinds of MCP servers
 
