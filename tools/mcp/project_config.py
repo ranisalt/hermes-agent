@@ -52,7 +52,7 @@ def _entries_from_file(path: Path) -> dict[str, dict]:
     """One mcp.json -> validated ``{name: cfg}`` copies. ``mcpServers`` or ``mcp_servers``; an entry
     must be an object with a ``url`` or ``command``. Never raises; a bad file yields nothing."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return {}
     except (OSError, ValueError) as exc:
