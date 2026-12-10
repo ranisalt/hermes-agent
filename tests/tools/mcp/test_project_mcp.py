@@ -242,6 +242,7 @@ def test_startup_probe_sees_project_servers(
 # --- full lifecycle -------------------------------------------------------------------------------
 
 
+@pytest.mark.spawns_gateway_lookalike  # the project file's stub MCP server child; stdio pipe EOF reaps it
 def test_project_file_spawns_stdio_server(
     hermes_home, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, require_mcp_2_sdk
 ) -> None:
