@@ -365,7 +365,24 @@ async def reload_mcp(connection, ref, params):
                 wake_disconnected_mcp_servers()
             return (reconciled, discovery.mcp_servers_not_connected(),
                     discovery.mcp_servers_ready())
-    result, failed, ready = await asyncio.to_thread(reconcile)
+    # The control dispatch carries no session cwd, and the reconcile resolves the project root
+    # from it — pin the caller's frozen launch cwd the way the turn scope does, or a session
+    # started in a project reconciles against the gateway process's directory instead.
+    from agent.runtime_cwd import reset_session_cwd, set_session_cwd
+    from gateway.session_policy import restore_policy
+    from gateway.session_persistence import authority_persistence
+
+    sid = getattr(ref, 'session_id', None)
+    cwd_token = None
+    if sid is not None and connection.authority.sessions.get(sid) is not None:
+        policy = restore_policy(authority_persistence(connection.authority).bindings.receipt(sid).policy)
+        if policy is not None and policy.cwd:
+            cwd_token = set_session_cwd(policy.cwd)
+    try:
+        result, failed, ready = await asyncio.to_thread(reconcile)
+    finally:
+        if cwd_token is not None:
+            reset_session_cwd(cwd_token)
     # ``added`` is what reconcile attempted: only those now registered (live or lazy) changed anything.
     result = {**result, 'added': [name for name in result.get('added', []) if name not in failed]}
     from gateway.session_authorities import served_profile_name
